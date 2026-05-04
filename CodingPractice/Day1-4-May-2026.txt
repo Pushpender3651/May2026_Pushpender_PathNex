@@ -1,0 +1,46 @@
+Ansible task
+
+---
+- name: Install Nginx on Pathnex server
+  host: all
+  become: yes
+
+  tasks:
+    - name: Install nginx
+      ansible.builtin.yum:
+        name: nginx
+        state: present
+
+
+
+
+Terraform task
+
+
+terraform {
+  required_providers {
+    aws = {
+      source = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider = "aws" {
+   region = "ap-south-1"
+}
+
+resource = "aws_instance" "PathnexEC2" {
+  ami   = "ami-0abcd1234abcd1234" #Will be replaced with a real AMI ID
+  instance_type = "c5.xlarge"
+
+  tag = {
+    name = "Pathnex-EC2"
+  }
+}
+
+
+
+
+
+
