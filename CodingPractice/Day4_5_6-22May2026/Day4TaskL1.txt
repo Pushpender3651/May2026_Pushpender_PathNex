@@ -1,0 +1,99 @@
+# Ansible file to install multiple packages 
+
+
+- name: Install packages for Pathnex
+  host: all
+  become: yes
+
+  tasks:
+    - name: Install tools
+      yum: 
+        name:
+          - git
+          - weget
+        state: present
+
+## Terraform file for EC2 with key pair (c6i.8xlarge)
+
+provider "aws" {
+   region  "us-esat-1"
+}
+
+resource "aws-key-pair" "Pathnexkey" {
+    key_name    =  "PathnexKey"
+    public_key  =  "ssh-rsa aaaa..."
+}
+
+resource "aws-instance" "PathnexEC2" {
+    ami            = "ami-0abcd1234abcd1234"
+    instance_type  = "c6i.8xlarge"
+    key_name       = aws_key_pair.Pathnexkey.Key_name
+
+ tags = {
+   Name = "Pathnex-EC2"
+ }
+}
+
+
+### kubernetes manifest to create ClusterIP service
+
+apiversion: v1
+kind: Service
+metadata: 
+    name: pathnex-service
+spec:
+   selector:
+     app: pathnex-app
+   ports:
+     - port: 80
+       targetPort: 80
+
+
+#### Jenkins pipeline for parallel build and test
+
+pipeiline {
+  agent any
+  stages {
+     stage ('Parallel tasks') {
+       parallel {
+          stage ('Build') {
+             steps {
+                 sh 'mvn clean compile'
+             }
+          }
+          stage ('test') {
+             steps  {
+                sh 'mvn test'
+             }
+          }
+       } 
+     }
+  }
+}  
+
+
+
+##### GitLab CI - Parallel jobs
+
+stages
+   - build-test
+
+
+maven build:
+  stage: build-test
+  image: maven:3.8.1-jdk-17
+  script:
+    - git clone https://github.com/Pathnex/sample-java-app.git
+    - cd sample-java-app
+    - mvn clean compile
+  parallel: 1
+
+
+maven-test:
+  stage: buil-test
+  image: maven: 3.8.1-jdk-17
+  scirpt: 
+    - cd sample-java-app
+    - mvn test
+  parallel: 1
+
